@@ -503,11 +503,41 @@ const camera = (n) => (i) => (i < n ? 'follower' : 'camera');
 	}
 	{
 		const r = start((i) => (i === 0 ? 'down' : 'camera'), {
-			before: { version: '2.6.12.11-ultimate' },
-			after: '<dd id="fw-installed">2.6.12.11-ultimate</dd>',
-		}).feed(HANDOFF).close();
+			before: B1,
+			after: ddOf(Object.assign({}, B1, { build: 'master+0c0b7d1, 2026-12-11', stamp: '1797016500' })),
+		}).feed('\nKernel\nSame version, nothing to update\n', HANDOFF).close();
 		await r.advance(4000);
-		check('legacy pre-upgrade page without data-* still falls back to visible version',
+		check('kernel skipped as same version while rootfs updated reports Updated',
+			/alert-success/.test(r.cls()) && /Updated — now running 2\.6\.12\.11-ultimate\./.test(r.status()),
+			r.cls() + ': ' + r.status());
+	}
+	{
+		const r = start((i) => (i === 0 ? 'down' : 'camera'), {
+			before: B1,
+			after: ddOf(Object.assign({}, B1, { kernel: '#1 Fri Dec 11 19:15:16 UTC 2026' })),
+		}).feed('\nVerify\nVerifying rootfs from /tmp/rootfs.squashfs\nSame version, nothing to update\n', HANDOFF).close();
+		await r.advance(4000);
+		check('rootfs skipped as same version while kernel updated reports Updated',
+			/alert-success/.test(r.cls()) && /Updated — now running 2\.6\.12\.11-ultimate\./.test(r.status()),
+			r.cls() + ': ' + r.status());
+	}
+	{
+		const r = start((i) => (i === 0 ? 'down' : 'camera'), {
+			before: B1,
+			after: ddOf(B1),
+		}).feed('\nVerify\nSame version, nothing to update\n\nKernel\nSame version, nothing to update\n', HANDOFF).close();
+		await r.advance(4000);
+		check('both partitions skipped as same version reports Already up to date',
+			/alert-success/.test(r.cls()) && /Already up to date/.test(r.status()),
+			r.cls() + ': ' + r.status());
+	}
+	{
+		const r = start((i) => (i === 0 ? 'down' : 'camera'), {
+			before: B1,
+			after: ddOf(B1),
+		}).feed('\nKernel\nSame version, nothing to update\n', HANDOFF).close();
+		await r.advance(4000);
+		check('kernel skipped while unskipped rootfs stayed unchanged reports did not apply',
 			/alert-danger/.test(r.cls()) && /did not apply/.test(r.status()),
 			r.cls() + ': ' + r.status());
 	}

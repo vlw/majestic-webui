@@ -160,17 +160,7 @@ field_password() {
 # would put the entity on screen instead of breaking the line. Everything else
 # that could close the attribute or open a tag is neutralised, so a prompt is
 # free to contain a quote without silently truncating the element it lives in.
-# Pass --literal for device- or command-derived values so numeric references
-# are never unescaped back into HTML entities.
 attr_escape() {
-	if [ "$1" = "--literal" ]; then
-		printf '%s' "$2" | sed \
-			-e 's/&/\&amp;/g' \
-			-e 's/</\&lt;/g' \
-			-e 's/>/\&gt;/g' \
-			-e 's/"/\&quot;/g'
-		return
-	fi
 	printf '%s' "$1" | sed \
 		-e 's/&/\&amp;/g' \
 		-e 's/</\&lt;/g' \
@@ -1013,6 +1003,8 @@ update_caminfo() {
 	fw_version=$(grep "OPENIPC_VERSION" /etc/os-release | cut -d= -f2 | tr -d '"')
 	fw_variant=$(grep "BUILD_OPTION" /etc/os-release | cut -d= -f2 | tr -d '"')
 	fw_build=$(grep "GITHUB_VERSION" /etc/os-release | cut -d= -f2 | tr -d '"')
+	fw_stamp=$(grep "TIME_STAMP" /etc/os-release | cut -d= -f2 | tr -d '"')
+	fw_kern=$(uname -v 2>/dev/null)
 	mj_version=$($mj_bin_file -v)
 	uboot_version=$(fw_printenv -n ver)
 	# Which majestic answered the questions below, and which RUN of it. Neither
@@ -1206,7 +1198,7 @@ update_caminfo() {
 		2) counting_support="ask"; counting_asked=$(date +%s) ;;
 	esac
 
-	local variables="counting_asked counting_support flash_size flash_type fw_build fw_variant fw_version mj_pid mj_started mj_version network_address
+	local variables="counting_asked counting_support flash_size flash_type fw_build fw_kern fw_stamp fw_variant fw_version mj_pid mj_started mj_version network_address
 		network_gateway network_hostname network_interface network_macaddr overlay_root ptz_support
 		ptz_backend ptz_caps ptz_control ptz_reason sensor soc soc_family soc_has_temp soc_vendor tz_data tz_name uboot_version webui_version"
 	rm -f "$counting_file"
